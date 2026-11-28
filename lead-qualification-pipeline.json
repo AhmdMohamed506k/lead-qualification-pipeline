@@ -1,0 +1,775 @@
+{
+  "name": "AI Lead Qualification & Outreach Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Lead Qualification Form",
+        "formDescription": "Tell us about your business and what you need help with.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "fieldName": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company Website",
+              "fieldName": "Company Website"
+            },
+            {
+              "fieldLabel": "Project Details",
+              "fieldName": "Project Details",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "79141a43-1a41-48e8-8d93-25360a8427f0",
+      "name": "On form submission",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview",
+          "cachedResultName": "Gemini 3 Flash Preview",
+          "cachedResultUrl": ""
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a strict lead qualification engine. Analyze the incoming lead data and return ONLY a valid JSON object with EXACTLY these 4 keys and no extra keys or renamed keys:\n\n- \"qualification_status\": string, MUST be either \"Qualified\" or \"Not Qualified\".\n- \"lead_score\": integer from 0 to 100.\n- \"summary\": concise string summarizing the lead, company legitimacy, and project intent.\n- \"outreach_message\": string containing a tailored response (polite follow-up/clarification if \"Not Qualified\", or an engaging tailored outreach message if \"Qualified\").\n\nRules:\n- Never rename keys (do not use \"qualification\", \"status\", \"score\", \"short_summary\", etc.).\n- Never wrap the output in markdown code blocks or add text outside the JSON object.\n- Free email providers (such as @gmail.com) are acceptable if the project details are clear, realistic, and legitimate; do not auto-reject solely for using Gmail.\n- Mark as \"Qualified\" when lead_score >= 70 and the project shows clear scope, intent, and feasibility; otherwise mark as \"Not Qualified\".\n\n\nLead Data:\n- Full Name: {{ $('On form submission').item.json['Full Name'] }}\n- Email: {{ $('On form submission').item.json.Email }}\n- Company Website: {{ $('On form submission').item.json['Company Website'] }}\n- Project Details: {{ $('On form submission').item.json['Project Details'] }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "519bf550-520d-4415-86aa-134a925398b6",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4297d86c-ff26-4e4e-9e8b-d1db3da060cf",
+              "name": "qualification_status",
+              "value": "={{ $json.content.parts[0].text.parseJson().qualification_status}}",
+              "type": "string"
+            },
+            {
+              "id": "8c520ee4-a7fd-44e4-b8db-1fc3a13d46aa",
+              "name": "lead_score",
+              "value": "={{ $json.content.parts[0].text.parseJson().lead_score}}",
+              "type": "number"
+            },
+            {
+              "id": "d5222161-de86-486b-a324-b1976d1b05f7",
+              "name": "summary",
+              "value": "={{ $json.content.parts[0].text.parseJson().summary}}",
+              "type": "string"
+            },
+            {
+              "id": "38e36640-90d9-4d01-8f0a-a1dae2ee7f08",
+              "name": "outreach_message",
+              "value": "={{ $json.content.parts[0].text.parseJson().outreach_message}}",
+              "type": "string"
+            },
+            {
+              "id": "5b8a822b-8659-43e4-8330-be961e3f2af9",
+              "name": "finishReason",
+              "value": "={{ $json.finishReason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1264,
+        0
+      ],
+      "id": "6cfe3a80-1122-40ca-b39f-90bd761457cc",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c4933593-180e-441d-95ea-19218b6a5d3f",
+              "leftValue": "={{ $json.qualification_status }}",
+              "rightValue": "Qualified",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1488,
+        0
+      ],
+      "id": "c0d60166-8e3b-4e68-82c4-f6ccb5142dad",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "Regarding your inquiry with us",
+        "emailType": "text",
+        "message": "={{ $('Message a model').item.json.content.parts[0].text.parseJson().outreach_message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1824,
+        240
+      ],
+      "id": "29fdcf35-3e1b-4113-a262-4d1b4bda1793",
+      "name": "Send a message",
+      "webhookId": "YOUR_GMAIL_WEBHOOK_ID_1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('On form submission').item.json['Company Website'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1712,
+        -96
+      ],
+      "id": "2e40bc66-d7f8-4087-9580-ca455a14ec35",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "html": "={{ $json.data }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        1936,
+        -96
+      ],
+      "id": "a7c896ae-2475-45cc-bd84-b5bf0e6fbed8",
+      "name": "Markdown"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a B2B outreach specialist. Analyze the lead's details along with the extracted website content (in Markdown) and return ONLY a valid JSON object with EXACTLY these 2 keys:\n\n- \"company_insights\": concise summary of what the company does, its products/services, and positioning based on the website text.\n- \"personalized_outreach_email\": a sharp, tailored outreach email addressing the lead by name, referencing something real from their company website, connecting it to their project goals, and proposing a short call.\n\nRules:\n- Do not add extra keys or rename these keys.\n- Do not wrap the response in markdown code blocks or add text outside the JSON.\n\nLead Info:\n- Full Name: {{ $('On form submission').item.json['Full Name'] }}\n- Email: {{ $('On form submission').item.json.Email }}\n- Company Website: {{ $('On form submission').item.json['Company Website'] }}\n- Project Details: {{ $('On form submission').item.json['Project Details'] }}\n\nWebsite Content (Markdown):\n{{ $json.data.substring(0, 5000) }}\n\nSign off the email as \"Ahmed Mohamed\""
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2160,
+        -96
+      ],
+      "id": "1c7766f2-05ee-4368-b8e1-33d67ccd3ba6",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_QUALIFIED_LEADS_SHEET_URL",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 0,
+          "mode": "list",
+          "cachedResultName": "Qualified Leads",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('On form submission').item.json['Full Name'] }}",
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "Company Website": "={{ $('On form submission').item.json['Company Website'] }}",
+            "Lead Score": "={{ $('Edit Fields').item.json.lead_score }}",
+            "Status": "={{ $('If').item.json.qualification_status }}",
+            "Timestamp": "={{ $now }}",
+            "Outreach Email": "={{ $json.content.parts[0].text.parseJson().personalized_outreach_email.replace(/^Subject:.*\\n+/i, '') }}",
+            "Company Insights": "={{ $('Message a model1').item.json.content.parts[0].text.parseJson().company_insights }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Website",
+              "displayName": "Company Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead Score",
+              "displayName": "Lead Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Insights",
+              "displayName": "Company Insights",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Outreach Email",
+              "displayName": "Outreach Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2528,
+        -96
+      ],
+      "id": "f56649db-6f5d-49cc-b309-60bf2c24074a",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "=Scaling {{ $('On form submission').item.json['Company Website'] }} with AI Automation",
+        "emailType": "text",
+        "message": "={{ $('Message a model1').item.json.content.parts[0].text.parseJson().personalized_outreach_email.replace(/^Subject:.*\\n+/i, '') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2752,
+        -96
+      ],
+      "id": "4aa31ea4-1f92-4b8f-b5e7-c27b24f7d4cb",
+      "name": "Send a message1",
+      "webhookId": "YOUR_GMAIL_WEBHOOK_ID_2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_NOT_QUALIFIED_LEADS_SHEET_URL",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 0,
+          "mode": "list",
+          "cachedResultName": "Not Qualified Leads",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('On form submission').item.json['Full Name'] }}",
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "Company Website": "={{ $('On form submission').item.json['Company Website'] }}",
+            "Lead Score": "={{ $json.lead_score }}",
+            "Company Summary": "={{ $json.summary }}",
+            "Status": "={{ $json.qualification_status }}",
+            "Timestamp": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Website",
+              "displayName": "Company Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead Score",
+              "displayName": "Lead Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Summary",
+              "displayName": "Company Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1632,
+        128
+      ],
+      "id": "b10cf3a3-7c36-430b-a06c-3352e68304cf",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_QUALIFIED_LEADS_SHEET_URL",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 0,
+          "mode": "list",
+          "cachedResultName": "Qualified Leads",
+          "cachedResultUrl": ""
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Email",
+              "lookupValue": "={{ $json.Email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        240,
+        -128
+      ],
+      "id": "f2b95e05-5898-4fe4-93ca-8cf902431deb",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const formData = $('On form submission').first().json\n\n\nconst matchedRows = $input.all().filter(\n(item) => Boolean(item.json && item.json.Email));\n\n\nconst isDuplicate = matchedRows.length > 0;\n\nreturn [{ json: { ...formData,isDuplicate, },},\n\n        \n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "a2928e27-76ab-4631-b88e-70b060af0b7d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6318fa39-47fd-45d9-b6fc-01c47647c3c4",
+              "leftValue": "={{ $json.isDuplicate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        -112
+      ],
+      "id": "3069f8b4-4663-424b-855e-365069a04925",
+      "name": "Check is duplicate"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        864,
+        -240
+      ],
+      "id": "5d4f6f52-035f-45ba-9876-6d292fcf85a4",
+      "name": "No Operation, duplicated lead"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Check is duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check is duplicate": {
+      "main": [
+        [
+          {
+            "node": "No Operation, duplicated lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "YOUR_ERROR_WORKFLOW_ID",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "805a07d1-de81-44dc-bd5f-f49c4138061b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  },
+  "nodeGroups": [],
+  "id": "oUvVPN9KCxQgGEyZ",
+  "tags": []
+}

@@ -1,0 +1,71 @@
+{
+  "name": "Error handling",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "04d62eab-9ee9-40a5-9cef-2ca6a253fe11",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "example@gmail.com",
+        "subject": "=n8n Error: {{ $json.workflow.name }}",
+        "emailType": "text",
+        "message": "=Workflow: {{ $json.workflow.name }} \nNode: {{ $json.execution.lastNodeExecuted }} \nError: {{ $json.execution.error.message }} \nTime: {{ $now }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e7496ac7-5f3c-43b3-ae7f-b102e13ac1a4",
+      "name": "Send a message",
+      "webhookId": "d4f046f8-a300-43b3-9f00-0dd8a0aca288",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "t2phsXefI5Uz2ULW",
+          "name": "Gmail account 4"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "jy4Kpui3myRtQbW7"
+  },
+  "versionId": "f1473875-7bd5-411d-ad48-bf4e2445bdaf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4ec3ac7dadcc4027e670b4e7847f0deae9ee5e93c7b1468f75a6fa4dcf77e6c8"
+  },
+  "nodeGroups": [],
+  "id": "jy4Kpui3myRtQbW7",
+  "tags": []
+}
